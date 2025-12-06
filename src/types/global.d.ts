@@ -8,5 +8,16 @@ declare global {
     aistudio?: AistudioAPI;
   }
 }
+export {};
+
+declare global {
+  interface Window {
+    electronAPI: {
+      onUpdateAvailable: (callback: any) => void;
+      onUpdateDownloaded: (callback: any) => void;
+      quitAndInstall: () => void;
+    };
+  }
+}
 
 export {};

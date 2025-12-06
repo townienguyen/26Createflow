@@ -30,6 +30,17 @@ const App: React.FC = () => {
 
   // Initial Auth Check
   useEffect(() => {
+      if (window.electronAPI) {
+    window.electronAPI.onUpdateAvailable(() => {
+      alert("Đã có phiên bản mới. Đang tải...");
+    });
+
+    window.electronAPI.onUpdateDownloaded(() => {
+      if (confirm("Tải xong rồi! Khởi động lại để cập nhật?")) {
+        window.electronAPI.quitAndInstall();
+      }
+    });
+  }
     const initAuth = async () => {
       try {
         const hasKey = await checkApiKey();
