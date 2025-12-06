@@ -1,6 +1,6 @@
 {
-  "name": "the26creative-designflow",
-  "version": "1.0.0",
+  "name": "26createflow",
+  "version": "1.0.1",
   "main": "electron/main.cjs",
   "scripts": {
     "start": "vite",
