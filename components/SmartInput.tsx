@@ -1,5 +1,267 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { DesignBrief, SheetTask } from '../types';
+
+// --- COLOR UTILITIES ---
+const hsvToRgb = (h: number, s: number, v: number) => {
+  let r = 0, g = 0, b = 0;
+  const i = Math.floor(h * 6);
+  const f = h * 6 - i;
+  const p = v * (1 - s);
+  const q = v * (1 - f * s);
+  const t = v * (1 - (1 - f) * s);
+  switch (i % 6) {
+    case 0: r = v; g = t; b = p; break;
+    case 1: r = q; g = v; b = p; break;
+    case 2: r = p; g = v; b = t; break;
+    case 3: r = p; g = q; b = v; break;
+    case 4: r = t; g = p; b = v; break;
+    case 5: r = v; g = p; b = q; break;
+  }
+  return {
+    r: Math.round(r * 255),
+    g: Math.round(g * 255),
+    b: Math.round(b * 255)
+  };
+};
+
+const rgbToHex = (r: number, g: number, b: number) => {
+  return "#" + ((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1).toUpperCase();
+};
+
+const hexToRgb = (hex: string) => {
+  const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+  return result ? {
+    r: parseInt(result[1], 16),
+    g: parseInt(result[2], 16),
+    b: parseInt(result[3], 16)
+  } : null;
+};
+
+const rgbToHsv = (r: number, g: number, b: number) => {
+    r /= 255; g /= 255; b /= 255;
+    const max = Math.max(r, g, b), min = Math.min(r, g, b);
+    let h = 0, s, v = max;
+    const d = max - min;
+    s = max === 0 ? 0 : d / max;
+    if (max === min) h = 0;
+    else {
+        switch (max) {
+            case r: h = (g - b) / d + (g < b ? 6 : 0); break;
+            case g: h = (b - r) / d + 2; break;
+            case b: h = (r - g) / d + 4; break;
+        }
+        h /= 6;
+    }
+    return { h, s, v };
+};
+
+// --- ADVANCED COLOR PICKER COMPONENT ---
+interface ColorPickerProps {
+    onSelect: (hex: string) => void;
+    onClose: () => void;
+}
+
+const AdvancedColorPicker: React.FC<ColorPickerProps> = ({ onSelect, onClose }) => {
+    const [hue, setHue] = useState(0); // 0-1
+    const [sat, setSat] = useState(1); // 0-1 (X axis)
+    const [val, setVal] = useState(1); // 0-1 (Y axis)
+
+    const [rgb, setRgb] = useState({ r: 255, g: 0, b: 0 });
+    const [hex, setHex] = useState("#FF0000");
+
+    const areaRef = useRef<HTMLDivElement>(null);
+    const sliderRef = useRef<HTMLDivElement>(null);
+    const isDraggingArea = useRef(false);
+    const isDraggingSlider = useRef(false);
+
+    // Update RGB/Hex when HSV changes
+    useEffect(() => {
+        const newRgb = hsvToRgb(hue, sat, val);
+        setRgb(newRgb);
+        setHex(rgbToHex(newRgb.r, newRgb.g, newRgb.b));
+    }, [hue, sat, val]);
+
+    // Handlers for inputs
+    const handleRgbChange = (key: 'r' | 'g' | 'b', value: string) => {
+        let num = parseInt(value);
+        if (isNaN(num)) num = 0;
+        if (num > 255) num = 255;
+        if (num < 0) num = 0;
+        
+        const newRgb = { ...rgb, [key]: num };
+        setRgb(newRgb);
+        setHex(rgbToHex(newRgb.r, newRgb.g, newRgb.b));
+        
+        // Reverse calc hsv
+        const hsv = rgbToHsv(newRgb.r, newRgb.g, newRgb.b);
+        setHue(hsv.h);
+        setSat(hsv.s);
+        setVal(hsv.v);
+    };
+
+    const handleHexChange = (value: string) => {
+        setHex(value);
+        const newRgb = hexToRgb(value);
+        if (newRgb) {
+            setRgb(newRgb);
+            const hsv = rgbToHsv(newRgb.r, newRgb.g, newRgb.b);
+            setHue(hsv.h);
+            setSat(hsv.s);
+            setVal(hsv.v);
+        }
+    };
+
+    // Drag Logic for SV Area
+    const handleAreaMove = useCallback((e: MouseEvent | React.MouseEvent) => {
+        if (!areaRef.current) return;
+        const rect = areaRef.current.getBoundingClientRect();
+        let x = e.clientX - rect.left;
+        let y = e.clientY - rect.top;
+        
+        // Clamp
+        if (x < 0) x = 0;
+        if (x > rect.width) x = rect.width;
+        if (y < 0) y = 0;
+        if (y > rect.height) y = rect.height;
+
+        setSat(x / rect.width);
+        setVal(1 - (y / rect.height));
+    }, []);
+
+    const handleAreaMouseDown = (e: React.MouseEvent) => {
+        isDraggingArea.current = true;
+        handleAreaMove(e);
+    };
+
+    // Drag Logic for Hue Slider
+    const handleSliderMove = useCallback((e: MouseEvent | React.MouseEvent) => {
+        if (!sliderRef.current) return;
+        const rect = sliderRef.current.getBoundingClientRect();
+        let y = e.clientY - rect.top;
+
+        if (y < 0) y = 0;
+        if (y > rect.height) y = rect.height;
+
+        setHue(y / rect.height);
+    }, []);
+
+    const handleSliderMouseDown = (e: React.MouseEvent) => {
+        isDraggingSlider.current = true;
+        handleSliderMove(e);
+    };
+
+    useEffect(() => {
+        const handleUp = () => {
+            isDraggingArea.current = false;
+            isDraggingSlider.current = false;
+        };
+        const handleMove = (e: MouseEvent) => {
+            if (isDraggingArea.current) handleAreaMove(e);
+            if (isDraggingSlider.current) handleSliderMove(e);
+        };
+
+        window.addEventListener('mouseup', handleUp);
+        window.addEventListener('mousemove', handleMove);
+        return () => {
+            window.removeEventListener('mouseup', handleUp);
+            window.removeEventListener('mousemove', handleMove);
+        }
+    }, [handleAreaMove, handleSliderMove]);
+
+    // Background color for the SV area based on Hue
+    const hueColor = `hsl(${Math.floor(hue * 360)}, 100%, 50%)`;
+
+    return (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 backdrop-blur-sm" onClick={onClose}>
+            <div className="bg-[#1e293b] border border-slate-600 rounded-xl shadow-2xl p-4 w-[400px] select-none" onClick={e => e.stopPropagation()}>
+                <div className="flex justify-between items-center mb-4">
+                    <h3 className="text-white text-sm font-bold uppercase tracking-wider">Color Picker</h3>
+                    <button onClick={onClose} className="text-slate-400 hover:text-white">&times;</button>
+                </div>
+
+                <div className="flex gap-4 h-[250px]">
+                    {/* Saturation / Value Area */}
+                    <div 
+                        ref={areaRef}
+                        className="flex-1 relative cursor-crosshair rounded-md overflow-hidden border border-slate-600"
+                        style={{ backgroundColor: hueColor }}
+                        onMouseDown={handleAreaMouseDown}
+                    >
+                        <div className="absolute inset-0 bg-gradient-to-r from-white to-transparent"></div>
+                        <div className="absolute inset-0 bg-gradient-to-t from-black to-transparent"></div>
+                        
+                        {/* Cursor */}
+                        <div 
+                            className="absolute w-4 h-4 rounded-full border-2 border-white shadow-sm -translate-x-1/2 -translate-y-1/2 pointer-events-none"
+                            style={{ left: `${sat * 100}%`, top: `${(1 - val) * 100}%` }}
+                        ></div>
+                    </div>
+
+                    {/* Hue Slider */}
+                    <div 
+                        ref={sliderRef}
+                        className="w-8 relative cursor-ns-resize rounded-md border border-slate-600"
+                        style={{ 
+                            background: 'linear-gradient(to bottom, #f00 0%, #ff0 17%, #0f0 33%, #0ff 50%, #00f 67%, #f0f 83%, #f00 100%)' 
+                        }}
+                        onMouseDown={handleSliderMouseDown}
+                    >
+                        {/* Slider Handle */}
+                        <div 
+                            className="absolute left-0 w-full h-2 bg-white/50 border border-white -translate-y-1/2 pointer-events-none box-border"
+                            style={{ top: `${hue * 100}%` }}
+                        ></div>
+                    </div>
+                </div>
+
+                {/* Inputs Section */}
+                <div className="grid grid-cols-2 gap-4 mt-5">
+                    {/* Preview & Hex */}
+                    <div className="space-y-3">
+                        <div className="flex items-center gap-3">
+                            <div className="text-xs text-slate-400 font-bold uppercase w-8">New</div>
+                            <div className="w-16 h-8 rounded border border-slate-600" style={{ backgroundColor: hex }}></div>
+                        </div>
+                        <div className="flex items-center gap-2">
+                             <label className="text-xs text-slate-400 font-bold w-6">#</label>
+                             <input 
+                                value={hex} 
+                                onChange={(e) => handleHexChange(e.target.value)} 
+                                className="w-full bg-black/40 border border-slate-600 rounded px-2 py-1 text-xs text-white uppercase font-mono outline-none focus:border-indigo-500"
+                            />
+                        </div>
+                    </div>
+
+                    {/* RGB Inputs */}
+                    <div className="space-y-2">
+                        {['r', 'g', 'b'].map((k) => (
+                            <div key={k} className="flex items-center gap-2">
+                                <label className="text-xs text-slate-400 font-bold uppercase w-4">{k}</label>
+                                <input 
+                                    type="number"
+                                    value={rgb[k as keyof typeof rgb]}
+                                    onChange={(e) => handleRgbChange(k as 'r'|'g'|'b', e.target.value)}
+                                    className="w-full bg-black/40 border border-slate-600 rounded px-2 py-1 text-xs text-white font-mono outline-none focus:border-indigo-500"
+                                />
+                            </div>
+                        ))}
+                    </div>
+                </div>
+
+                <div className="mt-5 pt-4 border-t border-slate-700 flex justify-end">
+                    <button 
+                        onClick={() => onSelect(hex)}
+                        className="bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold px-6 py-2 rounded-lg transition-colors shadow-lg"
+                    >
+                        ADD COLOR
+                    </button>
+                </div>
+            </div>
+        </div>
+    );
+};
+
+// --- MAIN COMPONENT ---
 
 interface Props {
   onComplete: (data: DesignBrief) => void;
@@ -23,6 +285,9 @@ export const SmartInput: React.FC<Props> = ({ onComplete, initialData }) => {
     referenceImages: []
   });
 
+  const [selectedColors, setSelectedColors] = useState<string[]>([]);
+  const [showColorPicker, setShowColorPicker] = useState(false);
+
   const [pasteData, setPasteData] = useState('');
   const [showPasteModal, setShowPasteModal] = useState(false);
   
@@ -34,8 +299,22 @@ export const SmartInput: React.FC<Props> = ({ onComplete, initialData }) => {
   const refInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    if (initialData) setFormData(initialData);
+    if (initialData) {
+        setFormData(initialData);
+        // Parse existing color string to array if possible
+        if (initialData.colors) {
+            const cols = initialData.colors.split(',').map(c => c.trim()).filter(c => c.startsWith('#'));
+            if (cols.length > 0) setSelectedColors(cols);
+        }
+    }
   }, [initialData]);
+
+  // Sync selected colors array to form string
+  useEffect(() => {
+    if (selectedColors.length > 0) {
+        setFormData(prev => ({ ...prev, colors: selectedColors.join(', ') }));
+    }
+  }, [selectedColors]);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
@@ -85,6 +364,21 @@ export const SmartInput: React.FC<Props> = ({ onComplete, initialData }) => {
       ...prev,
       referenceImages: prev.referenceImages?.filter((_, i) => i !== index)
     }));
+  };
+
+  const handleAddColor = (hex: string) => {
+      if (!selectedColors.includes(hex)) {
+          setSelectedColors([...selectedColors, hex]);
+      }
+      setShowColorPicker(false);
+  };
+
+  const removeColor = (hexToRemove: string) => {
+      const newCols = selectedColors.filter(c => c !== hexToRemove);
+      setSelectedColors(newCols);
+      if (newCols.length === 0) {
+          setFormData(prev => ({...prev, colors: ''}));
+      }
   };
 
   // --- SHEET IMPORT LOGIC ---
@@ -367,9 +661,35 @@ export const SmartInput: React.FC<Props> = ({ onComplete, initialData }) => {
                         <input required name="industry" value={formData.industry} onChange={handleChange} className="glass-input w-full rounded-xl p-3 text-white placeholder-slate-600 outline-none" placeholder="Fashion, Tech..." />
                     </div>
                  </div>
+                 
+                 {/* BRAND COLORS WITH PICKER */}
                  <div>
                      <label className="block text-xs font-bold text-slate-500 mb-2 uppercase tracking-wider">Brand Colors</label>
-                     <input name="colors" value={formData.colors} onChange={handleChange} className="glass-input w-full rounded-xl p-3 text-white placeholder-slate-600 outline-none" placeholder="#HEX or Color names" />
+                     <div className="glass-input w-full rounded-xl p-3 min-h-[52px] flex flex-wrap gap-2 items-center">
+                        {selectedColors.map((col, idx) => (
+                            <div key={idx} className="flex items-center gap-2 bg-white/10 pl-2 pr-1 py-1 rounded-md border border-white/10 group">
+                                <div className="w-4 h-4 rounded-full shadow-sm" style={{ backgroundColor: col }}></div>
+                                <span className="text-xs font-mono text-slate-300">{col}</span>
+                                <button 
+                                    type="button" 
+                                    onClick={() => removeColor(col)} 
+                                    className="w-5 h-5 flex items-center justify-center text-slate-500 hover:text-white rounded-full hover:bg-white/10 transition-colors"
+                                >
+                                    &times;
+                                </button>
+                            </div>
+                        ))}
+                        
+                        <button 
+                            type="button"
+                            onClick={() => setShowColorPicker(true)}
+                            className="w-8 h-8 rounded-lg border border-dashed border-slate-500 flex items-center justify-center text-slate-500 hover:text-white hover:border-indigo-500 hover:bg-indigo-500/20 transition-all"
+                            title="Open Color Picker"
+                        >
+                            +
+                        </button>
+                     </div>
+                     <input type="hidden" name="colors" value={formData.colors} />
                  </div>
             </div>
         </div>
@@ -460,6 +780,11 @@ export const SmartInput: React.FC<Props> = ({ onComplete, initialData }) => {
           </button>
         </div>
       </form>
+
+      {/* Advanced Color Picker Modal */}
+      {showColorPicker && (
+          <AdvancedColorPicker onSelect={handleAddColor} onClose={() => setShowColorPicker(false)} />
+      )}
     </div>
   );
 };

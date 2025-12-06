@@ -101,7 +101,7 @@ function App() {
     setBriefData(data);
     setCurrentStep(WorkflowStep.ANALYSIS);
     setIsLoading(true);
-    setLoadingMsg('Analyzing Brief Context & Visual Assets...');
+    setLoadingMsg('Hệ thống đang khởi tạo mô hình…');
 
     try {
       // Re-verify auth before call
@@ -122,7 +122,7 @@ function App() {
     if (!briefData) return;
     setCurrentStep(WorkflowStep.IDEATION);
     setIsLoading(true);
-    setLoadingMsg('Architecting Creative Concepts with Gemini 3 Pro...');
+    setLoadingMsg('Hệ THống Đang Phân Tích, Vui lòng đợi...');
 
     try {
       const ideas = await generateDesignIdeas(briefData, analysisResult);
