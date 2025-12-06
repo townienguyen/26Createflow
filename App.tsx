@@ -4,7 +4,7 @@ import { WorkflowStepper } from './components/WorkflowStepper';
 import { SmartInput } from './components/SmartInput';
 import { analyzeBriefWithAI, generateDesignIdeas, generateVisualConcepts, checkApiKey, promptApiKey } from './services/geminiService';
 import ReactMarkdown from 'react-markdown';
-import "./i18n";
+import "./src/i18n";
 import { useTranslation } from "react-i18next";
 
 const App: React.FC = () => {
