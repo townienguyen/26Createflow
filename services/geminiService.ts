@@ -2,43 +2,56 @@ import { GoogleGenAI, Type } from "@google/genai";
 import { DesignBrief, DesignIdea, AspectRatio } from "../types";
 
 // Helper to check for API Key availability via AI Studio
+
 export const checkApiKey = async (): Promise<boolean> => {
   // Check local storage first (for Desktop App)
   const localKey = localStorage.getItem('gemini_api_key');
   if (localKey) return true;
 
-  if (window.aistudio && window.aistudio.hasSelectedApiKey) {
+  // Safe-check using optional chaining
+  if (window?.aistudio?.hasSelectedApiKey) {
     return await window.aistudio.hasSelectedApiKey();
   }
+
   return !!process.env.API_KEY;
 };
 
 // Helper to open key selection dialog
 export const promptApiKey = async (): Promise<boolean> => {
-  // If we have a local key, we are good
   if (localStorage.getItem('gemini_api_key')) return true;
 
-  if (window.aistudio && window.aistudio.openSelectKey) {
-    // openSelectKey returns void (Promise<void>), so we await it and return true assuming success
+  if (window?.aistudio?.openSelectKey) {
     await window.aistudio.openSelectKey();
     return true;
   }
   return false;
 };
+export const updateAiClient = () => {
+    // 1. Lấy client (để kiểm tra xem key mới đã hoạt động chưa)
+    const newClient = getAiClient(); 
+    
+    // 2. Kiểm tra (Đây là cách để xác nhận việc lưu key vào localStorage có hiệu quả)
+    if (newClient) {
+        console.log("AI Client updated with new key from localStorage.");
+    } else {
+        console.warn("API Key is still missing or invalid after update.");
+    }
+}
 
 // Initialize Gemini Client
-const getAiClient = () => {
-  // 1. Try process.env (Web/Standard)
-  let apiKey = process.env.API_KEY;
-  
-  // 2. Try LocalStorage (Desktop/EXE)
-  if (!apiKey && typeof window !== 'undefined') {
-     apiKey = localStorage.getItem('gemini_api_key') || undefined;
+const getAiClient = (): GoogleGenAI | null => {
+  let apiKey: string | undefined | null = localStorage.getItem('gemini_api_key'); 
+
+  // Nếu không có key local, fallback về key mặc định được build vào
+  if (!apiKey) {
+    apiKey = import.meta.env.VITE_API_KEY; 
   }
 
+  // KHÔNG NÉM LỖI (THROW ERROR) KHI LOAD MODULE
   if (!apiKey) {
-    throw new Error("API Key is missing. Please select a key.");
+    return null; // Trả về null nếu key thiếu
   }
+  
   return new GoogleGenAI({ apiKey });
 };
 
@@ -198,6 +211,7 @@ export const generateDesignIdeas = async (brief: DesignBrief, analysis: string):
  * Generates visual concepts using Gemini 3 Pro Image
  * Supports batch generation and aspect ratio
  */
+
 export const generateVisualConcepts = async (
   idea: DesignIdea, 
   brief: DesignBrief,
