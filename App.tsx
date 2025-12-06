@@ -4,6 +4,8 @@ import { WorkflowStepper } from './components/WorkflowStepper';
 import { SmartInput } from './components/SmartInput';
 import { analyzeBriefWithAI, generateDesignIdeas, generateVisualConcepts, checkApiKey, promptApiKey } from './services/geminiService';
 import ReactMarkdown from 'react-markdown';
+import "./i18n";
+import { useTranslation } from "react-i18next";
 
 const App: React.FC = () => {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -75,7 +77,25 @@ const App: React.FC = () => {
       alert("Invalid API Key");
     }
   };
+function App() {
+  const { t, i18n } = useTranslation();
 
+  return (
+    <div style={{ padding: 20 }}>
+      <h1>{t("app_title")}</h1>
+      <p>{t("welcome")}</p>
+
+      <button>{t("generate")}</button>
+      <button>{t("copy")}</button>
+
+      <div style={{ marginTop: 20 }}>
+        <h3>{t("select_language")}:</h3>
+        <button onClick={() => i18n.changeLanguage("vi")}>🇻🇳 {t("vietnamese")}</button>
+        <button onClick={() => i18n.changeLanguage("en")}>🇺🇸 {t("english")}</button>
+      </div>
+    </div>
+  );
+}
   // Step 1: Input Complete -> Start Analysis
   const handleInputComplete = async (data: DesignBrief) => {
     setBriefData(data);
