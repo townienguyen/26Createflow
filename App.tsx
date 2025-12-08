@@ -1,12 +1,11 @@
 
-import React, { useState, useEffect } from 'react';
-import { WorkflowStep, DesignBrief, DesignIdea, AspectRatio, ASPECT_RATIOS } from './types';
+import React, { useState, useEffect,useCallback } from 'react';
+import { WorkflowStep, DesignBrief, DesignIdea, AspectRatio, ASPECT_RATIOS, SavedProject } from './types';
 import { WorkflowStepper } from './components/WorkflowStepper';
 import { SmartInput } from './components/SmartInput';
 import { analyzeBriefWithAI, generateDesignIdeas, generateVisualConcepts, checkApiKey } from './services/geminiService';
 import ReactMarkdown from 'react-markdown';
 import icon from "./src/assets/icon.ico";
-
 
 
 // --- SETTINGS MODAL COMPONENT ---
@@ -64,6 +63,107 @@ const SettingsModal: React.FC<SettingsModalProps> = ({ onClose }) => {
   );
 };
 
+// --- HISTORY MODAL COMPONENT ---
+interface HistoryModalProps {
+  onClose: () => void;
+  onLoad: (project: SavedProject) => void;
+}
+
+const HistoryModal: React.FC<HistoryModalProps> = ({ onClose, onLoad }) => {
+  const [projects, setProjects] = useState<SavedProject[]>([]);
+
+  useEffect(() => {
+    try {
+      const stored = localStorage.getItem('project_history');
+      if (stored) {
+        setProjects(JSON.parse(stored));
+      }
+    } catch (e) {
+      console.error("Failed to load history", e);
+    }
+  }, []);
+
+  const formatDate = (ts: number) => {
+    return new Date(ts).toLocaleString('vi-VN', {
+      month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'
+    });
+  };
+
+  const getStepLabel = (step: WorkflowStep) => {
+    switch (step) {
+      case WorkflowStep.INPUT: return 'Brief Input';
+      case WorkflowStep.ANALYSIS: return 'Strategy';
+      case WorkflowStep.IDEATION: return 'Concept';
+      case WorkflowStep.VISUALIZATION: return 'Visualizing';
+      case WorkflowStep.OUTPUT: return 'Completed';
+      default: return 'Draft';
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 backdrop-blur-sm animate-fade-in">
+      <div className="glass-panel w-full max-w-4xl h-[600px] rounded-2xl p-8 shadow-2xl animate-scale-in relative flex flex-col">
+        <button onClick={onClose} className="absolute top-6 right-6 text-slate-500 hover:text-white transition-colors">&times;</button>
+        
+        <h3 className="text-2xl font-display font-bold text-white mb-2 flex items-center gap-3">
+          <svg className="w-6 h-6 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+          Recent Projects
+        </h3>
+        <p className="text-slate-400 text-sm mb-6">Continue where you left off. (Last 4 projects)</p>
+
+        <div className="flex-1 overflow-y-auto pr-2 custom-scrollbar">
+           {projects.length === 0 ? (
+             <div className="h-full flex flex-col items-center justify-center text-slate-500 border-2 border-dashed border-white/5 rounded-xl">
+               <p>No recent projects found.</p>
+             </div>
+           ) : (
+             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+               {projects.map((proj) => (
+                 <div 
+                  key={proj.id} 
+                  onClick={() => onLoad(proj)}
+                  className="bg-white/5 hover:bg-white/10 border border-white/10 hover:border-indigo-500/50 rounded-xl p-4 cursor-pointer transition-all group flex gap-4 h-32 overflow-hidden"
+                 >
+                   {/* Thumbnail */}
+                   <div className="w-24 h-full flex-shrink-0 bg-black/40 rounded-lg overflow-hidden border border-white/5">
+                      {proj.images && proj.images.length > 0 ? (
+                        <img src={proj.images[0]} alt="Thumbnail" className="w-full h-full object-cover opacity-80 group-hover:opacity-100 transition-opacity" />
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center text-slate-600">
+                          <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
+                        </div>
+                      )}
+                   </div>
+
+                   {/* Info */}
+                   <div className="flex-1 flex flex-col justify-between py-1">
+                      <div>
+                        <div className="flex justify-between items-start mb-1">
+                          <h4 className="text-white font-bold font-display truncate max-w-[200px]" title={proj.brief.mainTitle}>{proj.brief.mainTitle || "Untitled Project"}</h4>
+                          <span className="text-[10px] text-slate-500 font-mono bg-black/30 px-2 py-0.5 rounded">{formatDate(proj.timestamp)}</span>
+                        </div>
+                        <p className="text-xs text-slate-400 truncate">{proj.brief.brandName} • {proj.brief.industry}</p>
+                      </div>
+                      
+                      <div className="flex justify-between items-center mt-2">
+                        <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-1 rounded-md
+                          ${proj.step === WorkflowStep.OUTPUT ? 'bg-emerald-500/20 text-emerald-400' : 'bg-indigo-500/20 text-indigo-400'}
+                        `}>
+                          {getStepLabel(proj.step)}
+                        </span>
+                        <span className="text-xs text-slate-500 group-hover:text-white transition-colors">Open &rarr;</span>
+                      </div>
+                   </div>
+                 </div>
+               ))}
+             </div>
+           )}
+        </div>
+      </div>
+    </div>
+  );
+};
+
 
 // --- MAIN APP COMPONENT ---
 
@@ -72,8 +172,12 @@ const App: React.FC = () => {
   const [isAuthChecking, setIsAuthChecking] = useState(true);
   const [manualKey, setManualKey] = useState('');
   
-  // Settings UI State
+  // Project ID to track current session
+  const [projectId, setProjectId] = useState<string>(() => Date.now().toString());
+
+  // Settings & History UI State
   const [showSettings, setShowSettings] = useState(false);
+  const [showHistory, setShowHistory] = useState(false);
 
   const [currentStep, setCurrentStep] = useState<WorkflowStep>(WorkflowStep.INPUT);
   const [isLoading, setIsLoading] = useState(false);
@@ -113,6 +217,64 @@ const App: React.FC = () => {
     }
   };
 
+  // --- SAVE HISTORY LOGIC ---
+  const saveProjectToHistory = useCallback(() => {
+    if (!briefData) return;
+
+    try {
+      const currentProject: SavedProject = {
+        id: projectId,
+        name: briefData.mainTitle,
+        timestamp: Date.now(),
+        step: currentStep,
+        brief: briefData,
+        analysis: analysisResult,
+        ideas: designIdeas,
+        selectedIdea: selectedIdea,
+        images: generatedImages
+      };
+
+      const stored = localStorage.getItem('project_history');
+      let history: SavedProject[] = stored ? JSON.parse(stored) : [];
+
+      // Remove current project if exists (to update it)
+      history = history.filter(p => p.id !== projectId);
+      
+      // Add to top
+      history.unshift(currentProject);
+
+      // Keep only last 4
+      if (history.length > 4) {
+        history = history.slice(0, 4);
+      }
+
+      localStorage.setItem('project_history', JSON.stringify(history));
+    } catch (e) {
+      // LocalStorage quota might be exceeded due to images
+      console.warn("Could not save project history (likely quota exceeded)", e);
+    }
+  }, [projectId, currentStep, briefData, analysisResult, designIdeas, selectedIdea, generatedImages]);
+
+  // Load a project from history
+  const loadProject = (project: SavedProject) => {
+    setProjectId(project.id);
+    setBriefData(project.brief);
+    setAnalysisResult(project.analysis);
+    setDesignIdeas(project.ideas);
+    setSelectedIdea(project.selectedIdea);
+    setGeneratedImages(project.images);
+    setCurrentStep(project.step);
+    setShowHistory(false);
+  };
+
+  // Auto-save when state changes significantly
+  useEffect(() => {
+    if (briefData && currentStep > WorkflowStep.INPUT) {
+      saveProjectToHistory();
+    }
+  }, [currentStep, briefData, analysisResult, designIdeas, generatedImages, saveProjectToHistory]);
+
+  
   // --- HANDLERS ---
 
   const handleAnalyzeBrief = async (data: DesignBrief) => {

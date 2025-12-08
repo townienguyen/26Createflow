@@ -54,3 +54,15 @@ export const ASPECT_RATIOS: { value: AspectRatio; label: string }[] = [
   { value: '4:3', label: 'Landscape (4:3)' },
   { value: '16:9', label: 'Cinematic (16:9)' },
 ];
+
+export interface SavedProject {
+  id: string;
+  name: string;
+  timestamp: number;
+  step: WorkflowStep;
+  brief: DesignBrief;
+  analysis: string;
+  ideas: DesignIdea[];
+  selectedIdea: DesignIdea | null;
+  images: string[];
+}
