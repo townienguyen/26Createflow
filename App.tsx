@@ -5,6 +5,9 @@ import { WorkflowStepper } from './components/WorkflowStepper';
 import { SmartInput } from './components/SmartInput';
 import { analyzeBriefWithAI, generateDesignIdeas, generateVisualConcepts, checkApiKey } from './services/geminiService';
 import ReactMarkdown from 'react-markdown';
+import icon from "./src/assets/icon.ico";
+
+
 
 // --- SETTINGS MODAL COMPONENT ---
 interface SettingsModalProps {
@@ -172,7 +175,7 @@ const App: React.FC = () => {
   const handleVisualize = async () => {
     if (!selectedIdea || !briefData) return;
     setIsLoading(true);
-    setLoadingMsg(`Rendering ${imageCount} tỉ lệ ${aspectRatio}...`);
+    setLoadingMsg(`Rendering ${imageCount} hình - tỉ lệ ${aspectRatio}...`);
     try {
       const images = await generateVisualConcepts(selectedIdea, briefData, imageCount, aspectRatio);
       setGeneratedImages(images);
@@ -247,7 +250,7 @@ const App: React.FC = () => {
         <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
           <div className="flex items-center gap-3">
   <img 
-    src="./build/icon.ico" 
+    src={icon} 
     alt="Logo" 
     className="w-8 h-8 rounded-lg shadow-lg shadow-indigo-500/30"
   />
