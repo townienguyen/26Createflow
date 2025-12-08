@@ -209,21 +209,24 @@ export const generateVisualConcepts = async (
 ): Promise<string[]> => {
   const ai = getAiClient();
   
-  // Construct a much more detailed prompt based on the new fields
+  // Construct a "Human-like" / Photorealistic prompt
   const textPrompt = `
-    Professional Advertising Poster Design.
-    Brand: ${brief.brandName}.
-    Industry: ${brief.industry}.
+    High-End Commercial Photography Shot.
+    Brand: ${brief.brandName} (${brief.industry}).
     
-    Text Overlay (Must include): "${brief.mainTitle}" and "${brief.subTitle}".
+    TEXT OVERLAY TO INCLUDE: "${brief.mainTitle}" and "${brief.subTitle}".
     
-    Visual Style: ${idea.concept}.
-    Key Elements to include: ${idea.keyElements.join(', ')}.
-    Composition/Layout: ${idea.layoutSuggestion}.
-    Color Palette: ${idea.colorPalette.join(', ')}.
+    VISUAL SCENE: ${idea.concept}.
+    KEY ASSETS: ${idea.keyElements.join(', ')}.
+    COMPOSITION: ${idea.layoutSuggestion}.
+    COLORS: ${idea.colorPalette.join(', ')}.
     
-    Quality: High resolution, professional commercial photography or top-tier 3D render, trending on Behance.
-    Ensure text is legible and follows the hierarchy.
+    ART DIRECTION STYLE:
+    - Photorealistic, Shot on 35mm Film, Leica Lens.
+    - Natural Lighting, Soft Shadows, Cinematic Depth of Field.
+    - Texture: Visible skin texture (if models present), fabric weave, material details.
+    - Mood: Authentic, Emotional, Storytelling.
+    - AVOID: Plastic 3D render look, oversaturated colors, cartoonish distortion, blurry text.
   `;
 
   const parts: any[] = [{ text: textPrompt }];

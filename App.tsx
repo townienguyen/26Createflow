@@ -114,7 +114,7 @@ const App: React.FC = () => {
 
   const handleAnalyzeBrief = async (data: DesignBrief) => {
     setIsLoading(true);
-    setLoadingMsg("Analyzing Brief Context & Visual Assets...");
+    setLoadingMsg("Hệ Thống đang phân tích dữ liệu...");
     try {
       const result = await analyzeBriefWithAI(data);
       setAnalysisResult(result);
@@ -146,7 +146,7 @@ const App: React.FC = () => {
   const handleProceedToStrategy = async () => {
     if (!briefData || !analysisResult) return;
     setIsLoading(true);
-    setLoadingMsg("Brainstorming Creative Concepts...");
+    setLoadingMsg("Đang phát triển các hướng ý tưởng...");
     try {
       const ideas = await generateDesignIdeas(briefData, analysisResult);
       setDesignIdeas(ideas);
@@ -172,7 +172,7 @@ const App: React.FC = () => {
   const handleVisualize = async () => {
     if (!selectedIdea || !briefData) return;
     setIsLoading(true);
-    setLoadingMsg(`Rendering ${imageCount} High-Fidelity Visuals (${aspectRatio})...`);
+    setLoadingMsg(`Rendering ${imageCount} tỉ lệ ${aspectRatio}...`);
     try {
       const images = await generateVisualConcepts(selectedIdea, briefData, imageCount, aspectRatio);
       setGeneratedImages(images);
@@ -246,9 +246,16 @@ const App: React.FC = () => {
       <div className="fixed top-0 left-0 w-full z-50 glass-panel border-b border-white/5 bg-black/20 backdrop-blur-xl">
         <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
           <div className="flex items-center gap-3">
-             <div className="w-8 h-8 bg-gradient-to-r from-indigo-600 to-purple-600 rounded-lg flex items-center justify-center text-xs font-bold text-white shadow-lg shadow-indigo-500/30">26</div>
-             <span className="font-display font-bold text-lg tracking-wide text-white">26Creatflow</span>
-          </div>
+  <img 
+    src="./build/icon.ico" 
+    alt="Logo" 
+    className="w-8 h-8 rounded-lg shadow-lg shadow-indigo-500/30"
+  />
+
+  <span className="font-display font-bold text-lg tracking-wide text-white">
+    26Creatflow
+  </span>
+</div>
           
           <div className="flex items-center gap-4">
             <div className="hidden md:flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20">
