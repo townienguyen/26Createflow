@@ -1,12 +1,11 @@
 
-import React, { useState, useEffect,useCallback } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { WorkflowStep, DesignBrief, DesignIdea, AspectRatio, ASPECT_RATIOS, SavedProject } from './types';
 import { WorkflowStepper } from './components/WorkflowStepper';
 import { SmartInput } from './components/SmartInput';
 import { analyzeBriefWithAI, generateDesignIdeas, generateVisualConcepts, checkApiKey } from './services/geminiService';
 import ReactMarkdown from 'react-markdown';
 import icon from "./src/assets/icon.ico";
-
 
 // --- SETTINGS MODAL COMPONENT ---
 interface SettingsModalProps {
@@ -274,12 +273,12 @@ const App: React.FC = () => {
     }
   }, [currentStep, briefData, analysisResult, designIdeas, generatedImages, saveProjectToHistory]);
 
-  
+
   // --- HANDLERS ---
 
   const handleAnalyzeBrief = async (data: DesignBrief) => {
     setIsLoading(true);
-    setLoadingMsg("Hệ Thống đang phân tích dữ liệu...");
+    setLoadingMsg("Analyzing Brief Context & Visual Assets...");
     try {
       const result = await analyzeBriefWithAI(data);
       setAnalysisResult(result);
@@ -288,14 +287,12 @@ const App: React.FC = () => {
       console.error(error);
       const errMsg = error.message || '';
       
-      // Handle API Key Expiration explicitly
       if (errMsg.includes("API key expired") || errMsg.includes("API_KEY_INVALID")) {
           alert("API Key hiện tại đã hết hạn. Vui lòng nhập Key mới trong cửa sổ Cài đặt.");
           setShowSettings(true);
-          // Don't advance step, allow user to fix key first
       } else {
           alert(`Lỗi phân tích: ${errMsg || "Vui lòng kiểm tra kết nối mạng."}`);
-          setCurrentStep(WorkflowStep.ANALYSIS); // Allow seeing the screen to retry
+          setCurrentStep(WorkflowStep.ANALYSIS); 
       }
     } finally {
       setIsLoading(false);
@@ -304,14 +301,13 @@ const App: React.FC = () => {
 
   const handleBriefSubmit = (data: DesignBrief) => {
     setBriefData(data);
-    // Proceed directly to Analysis step
     handleAnalyzeBrief(data);
   };
 
   const handleProceedToStrategy = async () => {
     if (!briefData || !analysisResult) return;
     setIsLoading(true);
-    setLoadingMsg("Đang phát triển các hướng ý tưởng...");
+    setLoadingMsg("Brainstorming Creative Concepts...");
     try {
       const ideas = await generateDesignIdeas(briefData, analysisResult);
       setDesignIdeas(ideas);
@@ -331,13 +327,13 @@ const App: React.FC = () => {
   };
 
   const handleRegenerateConcepts = () => {
-    handleProceedToStrategy(); // Just re-run the previous function
+    handleProceedToStrategy(); 
   };
 
   const handleVisualize = async () => {
     if (!selectedIdea || !briefData) return;
     setIsLoading(true);
-    setLoadingMsg(`Rendering ${imageCount} hình - tỉ lệ ${aspectRatio}...`);
+    setLoadingMsg(`Rendering ${imageCount} High-Fidelity Visuals (${aspectRatio})...`);
     try {
       const images = await generateVisualConcepts(selectedIdea, briefData, imageCount, aspectRatio);
       setGeneratedImages(images);
@@ -361,7 +357,8 @@ const App: React.FC = () => {
   };
 
   const handleReset = () => {
-     if(window.confirm("Bạn có chắc muốn tạo dự án mới? Mọi dữ liệu hiện tại sẽ mất.")) {
+     if(window.confirm("Bạn có chắc muốn tạo dự án mới? Dữ liệu hiện tại sẽ được lưu vào History.")) {
+         saveProjectToHistory(); // Ensure save before reset
          window.location.reload();
      }
   };
@@ -411,22 +408,29 @@ const App: React.FC = () => {
       <div className="fixed top-0 left-0 w-full z-50 glass-panel border-b border-white/5 bg-black/20 backdrop-blur-xl">
         <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
           <div className="flex items-center gap-3">
-  <img 
+             <div className="w-8 h-8 bg-gradient-to-r from-indigo-600 to-purple-600 rounded-lg flex items-center justify-center text-xs font-bold text-white shadow-lg shadow-indigo-500/30">
+              <img 
     src={icon} 
     alt="Logo" 
     className="w-8 h-8 rounded-lg shadow-lg shadow-indigo-500/30"
   />
-
-  <span className="font-display font-bold text-lg tracking-wide text-white">
-    26Creatflow
-  </span>
-</div>
+  </div>
+             <span className="font-display font-bold text-lg tracking-wide text-white">26Creatflow</span>
+          </div>
           
           <div className="flex items-center gap-4">
             <div className="hidden md:flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20">
                <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></div>
                <span className="text-xs font-bold text-emerald-400 uppercase tracking-wider">Multi-Model Active</span>
             </div>
+
+            <button 
+              onClick={() => setShowHistory(true)}
+              className="flex items-center gap-2 text-slate-400 hover:text-white px-3 py-2 rounded-lg hover:bg-white/5 transition-colors text-sm font-medium"
+            >
+               <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+               <span className="hidden sm:inline">History</span>
+            </button>
             
             <button 
               onClick={() => setShowSettings(true)}
@@ -674,8 +678,9 @@ const App: React.FC = () => {
         </div>
       )}
       
-      {/* SETTINGS MODAL RENDER */}
+      {/* MODALS */}
       {showSettings && <SettingsModal onClose={() => setShowSettings(false)} />}
+      {showHistory && <HistoryModal onClose={() => setShowHistory(false)} onLoad={loadProject} />}
 
     </div>
   );
