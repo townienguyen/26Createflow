@@ -24,7 +24,7 @@ export interface DesignIdea {
 
 export enum WorkflowStep {
   INPUT = 0,
-  ANALYSIS = 1,
+  ANALYSIS = 1,       // Gemini Strategy
   IDEATION = 2,
   VISUALIZATION = 3,
   OUTPUT = 4

@@ -1,58 +1,49 @@
+
 import { GoogleGenAI, Type } from "@google/genai";
 import { DesignBrief, DesignIdea, AspectRatio } from "../types";
 
 // Helper to check for API Key availability via AI Studio
-
 export const checkApiKey = async (): Promise<boolean> => {
-  // Check local storage first (for Desktop App)
+  // Check local storage first (Priority 1)
   const localKey = localStorage.getItem('gemini_api_key');
   if (localKey) return true;
 
-  // Safe-check using optional chaining
-  if (window?.aistudio?.hasSelectedApiKey) {
+  if (window.aistudio && window.aistudio.hasSelectedApiKey) {
     return await window.aistudio.hasSelectedApiKey();
   }
-
   return !!process.env.API_KEY;
 };
 
 // Helper to open key selection dialog
 export const promptApiKey = async (): Promise<boolean> => {
+  // If we have a local key, we are good
   if (localStorage.getItem('gemini_api_key')) return true;
 
-  if (window?.aistudio?.openSelectKey) {
+  if (window.aistudio && window.aistudio.openSelectKey) {
+    // openSelectKey returns void (Promise<void>), so we await it and return true assuming success
     await window.aistudio.openSelectKey();
     return true;
   }
   return false;
 };
-export const updateAiClient = () => {
-    // 1. Lấy client (để kiểm tra xem key mới đã hoạt động chưa)
-    const newClient = getAiClient(); 
-    
-    // 2. Kiểm tra (Đây là cách để xác nhận việc lưu key vào localStorage có hiệu quả)
-    if (newClient) {
-        console.log("AI Client updated with new key from localStorage.");
-    } else {
-        console.warn("API Key is still missing or invalid after update.");
-    }
-}
 
 // Initialize Gemini Client
-const getAiClient = (): GoogleGenAI | null => {
-  let apiKey: string | undefined | null = localStorage.getItem('gemini_api_key'); 
-
-  // Nếu không có key local, fallback về key mặc định được build vào
-  if (!apiKey) {
-    apiKey = import.meta.env.VITE_API_KEY; 
+const getAiClient = () => {
+  // 1. Priority: LocalStorage (User Settings Override)
+  // This ensures that if the baked-in process.env.API_KEY is expired, the user can provide a new one via Settings.
+  if (typeof window !== 'undefined') {
+     const localKey = localStorage.getItem('gemini_api_key');
+     if (localKey && localKey.trim().length > 0) {
+       return new GoogleGenAI({ apiKey: localKey });
+     }
   }
 
-  // KHÔNG NÉM LỖI (THROW ERROR) KHI LOAD MODULE
-  if (!apiKey) {
-    return null; // Trả về null nếu key thiếu
+  // 2. Fallback: Environment Variable
+  if (process.env.API_KEY) {
+    return new GoogleGenAI({ apiKey: process.env.API_KEY });
   }
-  
-  return new GoogleGenAI({ apiKey });
+
+  throw new Error("API Key is missing. Please click the Settings icon to add a Key.");
 };
 
 // Helper to convert data URL to GenAI Part
@@ -75,9 +66,9 @@ export const analyzeBriefWithAI = async (brief: DesignBrief): Promise<string> =>
   
   const textPrompt = `
     Vai trò: Senior Art Director tại the26creative.
-    Nhiệm vụ: Phân tích Brief thiết kế để đưa ra định hướng chiến lược hình ảnh.
+    Nhiệm vụ: Phân tích Brief thiết kế từ Marketing Team để đưa ra định hướng chiến lược hình ảnh (Visual Strategy).
 
-    THÔNG TIN DỰ ÁN:
+    THÔNG TIN DỰ ÁN (BRIEF GỐC):
     - Tiêu đề chính (Headline): ${brief.mainTitle}
     - Tiêu đề phụ: ${brief.subTitle}
     - Thương hiệu: ${brief.brandName}
@@ -88,19 +79,19 @@ export const analyzeBriefWithAI = async (brief: DesignBrief): Promise<string> =>
     
     HÃY PHÂN TÍCH THEO CẤU TRÚC SAU (Dùng Markdown):
 
-    ### 1. 🎯 Mục tiêu Truyền thông (Key Message)
-    Thông điệp cốt lõi cần truyền tải trong 1 câu là gì? Cảm xúc chính mà người xem cần nhận được?
+    ### 1. 🎯 Mục tiêu Truyền thông & Visual Key Message
+    Dựa trên Brief, hãy chốt lại: Hình ảnh phải nói lên điều gì trong 1 giây đầu tiên?
 
     ### 2. 👁️ Phân cấp thông tin (Visual Hierarchy)
-    Sắp xếp thứ tự ưu tiên các yếu tố trên thiết kế (Cái gì to nhất? Cái gì nhì? Cái gì ba?):
+    Sắp xếp thứ tự ưu tiên các yếu tố trên thiết kế:
     1. [Yếu tố 1]
     2. [Yếu tố 2]
     3. [Yếu tố 3]
 
     ### 3. 🎨 Định hướng Mỹ thuật (Art Direction)
     - **Mood & Tone**: Mô tả không khí của thiết kế (Sang trọng, Vui nhộn, Tối giản, Cyberpunk...?).
-    - **Keywords**: 3-5 từ khóa định hình phong cách.
-    - **Gợi ý Style**: Nên dùng Photography (ảnh chụp) hay Illustration (minh họa) hay 3D?
+    - **Visual Style**: Cụ thể hóa các gợi ý biểu tượng (nếu có) thành phong cách đồ họa (3D, Vector, Photo Manipulation, Typography-driven...).
+    - **Color Usage**: Cách phối màu dựa trên yêu cầu brand và mood.
 
     ### 4. 💡 Lưu ý quan trọng
     Những điều cần tránh hoặc đặc biệt chú ý để phù hợp với Brand Voice.
@@ -131,8 +122,7 @@ export const analyzeBriefWithAI = async (brief: DesignBrief): Promise<string> =>
     model: 'gemini-3-pro-preview',
     contents: { parts },
     config: {
-      temperature: 0.7,
-      thinkingConfig: { thinkingBudget: 1024 } // Enable thinking for better strategy
+      temperature: 0.7
     }
   });
 
@@ -211,7 +201,6 @@ export const generateDesignIdeas = async (brief: DesignBrief, analysis: string):
  * Generates visual concepts using Gemini 3 Pro Image
  * Supports batch generation and aspect ratio
  */
-
 export const generateVisualConcepts = async (
   idea: DesignIdea, 
   brief: DesignBrief,

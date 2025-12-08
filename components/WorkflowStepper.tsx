@@ -1,3 +1,4 @@
+
 import React from 'react';
 import { WorkflowStep } from '../types';
 
@@ -16,7 +17,7 @@ const steps = [
 export const WorkflowStepper: React.FC<Props> = ({ currentStep }) => {
   return (
     <div className="w-full py-8 mb-8">
-      <div className="relative flex justify-between items-center max-w-4xl mx-auto">
+      <div className="relative flex justify-between items-center max-w-5xl mx-auto px-4">
         {/* Background Line */}
         <div className="absolute top-1/2 left-0 w-full h-0.5 bg-white/10 -z-10 rounded-full"></div>
         
@@ -30,14 +31,17 @@ export const WorkflowStepper: React.FC<Props> = ({ currentStep }) => {
           const isActive = currentStep >= step.id;
           const isCurrent = currentStep === step.id;
           
+          const activeColor = 'bg-indigo-600 border-indigo-500 shadow-[0_0_15px_rgba(99,102,241,0.5)]';
+          const currentColor = 'border-pink-500 shadow-[0_0_20px_rgba(236,72,153,0.6)]';
+
           return (
             <div key={step.id} className="relative group">
               <div 
                 className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm transition-all duration-500 border-2
                   ${isActive 
-                    ? 'bg-indigo-600 border-indigo-500 text-white shadow-[0_0_15px_rgba(99,102,241,0.5)]' 
+                    ? `${activeColor} text-white` 
                     : 'bg-[#0a0a0a] border-white/20 text-slate-500'}
-                  ${isCurrent ? 'scale-125 border-pink-500 shadow-[0_0_20px_rgba(236,72,153,0.6)]' : ''}
+                  ${isCurrent ? `scale-125 ${currentColor}` : ''}
                 `}
               >
                 {isActive ? (
