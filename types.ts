@@ -4,11 +4,13 @@ export interface DesignBrief {
   subTitle: string;         // Tiêu đề phụ
   brandName: string;        // Thương hiệu
   industry: string;         // Ngành hàng
-  content: string;          // Nội dung chi tiết (was description)
   targetAudience: string;   // Khách hàng mục tiêu
   colors: string;           // Màu sắc
   logoData?: string;        // Base64 Data URL of uploaded logo
   referenceImages?: string[]; // Array of Base64 Data URLs for references
+  positivePrompt?: string;
+  negativePrompt?: string;
+
 }
 
 export interface DesignIdea {
@@ -65,4 +67,6 @@ export interface SavedProject {
   ideas: DesignIdea[];
   selectedIdea: DesignIdea | null;
   images: string[];
+  positivePrompt?: string;
+  negativePrompt?: string;
 }
